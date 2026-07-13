@@ -1,133 +1,131 @@
-# 摄影师作品集 Showcase — 任务包
+# 摄影师作品集 | Photographer's Portfolio
 
-这是一个用于评测 SOTA coding agent 的高难度、长程 Web Dev 基准任务。被测 agent 需要**从一个几乎空白的 React+TS+Vite 脚手架开始**，结合真实内容数据、视觉参考图，以及一份包含多条耦合约束的自然语言需求文档，**从 0 构建**一个摄影师作品集网站。
+一个使用 React、TypeScript 和 Vite 构建的独立摄影师作品集网站。项目围绕黑白人像、高原风光与牧场生活三个系列展开，通过沉浸式图片排版、跨页面 Lightbox 和响应式交互呈现摄影作品。
 
-> 本任务包**不是**"在已有代码里找 bug 修"的范式：`starter/` 里没有预先写好的路由、页面或组件，也没有任何埋点提示。7 条耦合约束（见 `task.md`）需要 agent 自己设计数据流、状态管理和组件结构去实现。这样做的原因：局部埋点的判别力有限（agent 只要定位到那一小块代码就能修完），从 0 构建才能真正考察 agent 在长程任务中规划架构、处理耦合约束、并做浏览器实测验证的能力。评分仍然是纯行为式的（见 `rubric.json`），不依赖代码结构，因此这次范式调整不需要改动 `rubric.json`/`metadata.json`/`target_states.md`。
+完整产品需求与验收约束见 [`task.md`](task.md)。
+
+## 功能
+
+- 首页 `/`：摄影师简介与三个系列的精选入口
+- 作品集 `/work`：全部照片网格，以及肖像、风光、牧野分类筛选
+- 系列详情 `/work/:seriesId`：基于同一份照片数据的叙事式长图文页面
+- 关于 `/about`：摄影师简介与经历时间线
+- 联系 `/contact`：带行内校验、提交状态和成功反馈的联系表单
+- 全局 Lightbox：在多个页面复用，支持关闭、前后导航和照片说明
+- 响应式布局：桌面端多列作品网格与移动端单列布局
+- 离线字体：所有字体均通过本地 `@font-face` 加载
 
 ## 技术栈
 
-- React + TypeScript + Vite
-- 客户端路由，5 个页面 + 1 个全局共享组件（Lightbox 灯箱）——路由方案由 agent 自行选择并安装（`starter/` 中未预装 `react-router-dom`）
-- 无后端 —— 所有内容均为静态/本地数据（`mock-data/`），联系表单提交仅为前端模拟
+- React
+- TypeScript
+- Vite
+- 客户端路由
+- Playwright
+- 本地 JSON 数据与静态图片资源
 
-## 目录结构
+## 项目目录
 
-```
-webdev-task-photographer-portfolio/
-├── task.md                 # agent 任务提示词
-├── metadata.json            # 任务分级 / 埋点清单（仅 annotator）
-├── README.md                 # 本文档
-├── starter/                
-├── assets/                    # 视觉参考图 + 本地字体（仅参考，非业务数据）
-│   ├── reference_home_desktop.png
-│   ├── reference_work_desktop.png
-│   ├── reference_series_desktop.png
-│   ├── reference_lightbox_desktop.png
-│   ├── reference_about_desktop.png
-│   ├── reference_work_mobile.png
-│   ├── FONTS.md / README.md
-│   └── fonts/*.woff2
-├── mock-data/                  # 真实内容数据，agent 不得修改
-│   ├── photos.json
-│   └── photos/<category>/*.jpg
-├── tests/                     # rubric.json 对应的自动化检测套件（仅 annotator）
-│   ├── playwright.config.ts
+根目录就是可运行的前端工程：
+
+```text
+Photographer's-Portfolio/
+├── index.html                     # Vite HTML 入口
+├── package.json                   # 应用依赖与 npm scripts
+├── package-lock.json
+├── tsconfig.json                  # TypeScript 配置
+├── vite.config.ts                 # Vite 配置
+├── src/                           # React 应用源码
+├── public/                        # 运行时静态资源
+├── mock-data/                     # 权威业务数据
+│   ├── photos.json                # 分类、系列、文案与图片尺寸
+│   └── photos/
+│       ├── portrait/              # 肖像，5 张
+│       ├── landscape/             # 风光，5 张
+│       └── pastoral/              # 牧野，4 张
+├── assets/                        # 视觉参考与离线字体源文件
+│   ├── fonts/
+│   ├── FONTS.md
+│   └── reference_*.png
+├── tests/                         # Playwright 验收测试
+│   ├── e2e/
 │   ├── helpers/
-│   ├── e2e/*.spec.ts
-│   └── README.md
-├── rubric.json                # 可机器判定的评分规则（仅 annotator）
-├── target_states.md            # 验收状态 A-F 详细操作序列（仅 annotator）
-├── sota-run.md                 # SOTA 跑测执行轨迹记录（产出物）
-└── screenshots/                 # 按 target_states.md 截取的验收状态截图（产出物）
-    └── sota_state_*.png
+│   └── playwright.config.ts
+├── task.md                        # 产品需求与实现约束
+└── README.md                      # 项目说明
 ```
 
-> **说明**：上面这份树对应最终交付/上传的提交包结构。在本地任务作者工作区里，`starter/`（空脚手架）与 `sota-submission/`（跑测后拉回的 agent 产出）、`reference-solution/`（内部答案 key）是三个独立目录；打包提交时，`sota-submission/` 的内容会原样放入 `starter/`，`reference-solution/` 与其它仅供本地自查的文件（`PROMPT.md`、`annotator-verify-results.json` 等）不包含在提交包内。
+`src/` 和 `public/` 的具体内容以工程实现为准。应用代码、构建配置和依赖清单均位于根目录，根目录是唯一运行入口。
 
-## ⚠️ 文件可见性：交给 SOTA agent 之前必须过滤
+## 数据与素材
 
-本目录混合了两类文件：**agent 可见**（构成任务本身）和**仅供 annotator/评审使用**（构成答案与评分标准，绝不能让被测 agent 看到，否则等于泄题）。实际跑 Codex CLI 时，工作目录里只应包含"agent 可见"这一部分。
+`mock-data/photos.json` 是照片内容的唯一权威数据源，包含 14 张照片的分类、系列、标题、说明和真实宽高。作品集、系列详情和 Lightbox 应复用这份数据，不得重复硬编码或篡改业务内容。
 
-| 文件/目录 | 可见性 | 说明 |
-|---|---|---|
-| `task.md` | **agent 可见** | 交给 agent 的任务提示词（中文） |
-| `starter/` | **agent 可见** | 起始脚手架，见下方说明 |
-| `mock-data/` | **agent 可见** | 真实内容数据（照片、`photos.json`） |
-| `assets/` | **agent 可见** | 视觉参考图、字体文件、`FONTS.md` |
-| `metadata.json` | 仅 annotator | 难度分级、准入标准自查、埋点清单 |
-| `rubric.json` | 仅 annotator | 机器可判定的评分规则 |
-| `target_states.md` | 仅 annotator | 验收状态 A-F 的详细操作序列 |
-| `tests/` | 仅 annotator | 对应 `rubric.json` 的自动化检测脚本 |
-| `trajectory.md` | 仅 annotator（产出物） | SOTA 跑完后记录执行轨迹 |
-| `screenshots/` | 仅 annotator（产出物） | SOTA 跑完后按 `target_states.md` 截图 |
+真实照片位于 `mock-data/photos/<category>/`。`assets/` 只提供设计参考图、字体规范和字体源文件，不能把 `reference_*.png` 当作作品照片。
 
-**打包给 Codex CLI 时的建议做法**：复制一份仅含 `task.md` / `starter/` / `mock-data/` / `assets/` 的目录（或用 `.gitignore`/传输白名单排除其余文件），再让 agent 在那份拷贝里工作，避免其读到答案或评分细节。
+字体必须由本地文件提供，禁止请求 Google Fonts 或其他外部字体 CDN。
 
-## 目录说明
+## 安装与运行
 
-- **`task.md`**：任务提示词。描述背景、5 个页面结构、全局 Lightbox 组件，以及 7 条彼此耦合的约束（筛选状态保持、灯箱导航范围限定、图片 CLS 防抖动、系列页复用数据模型、移动端响应式切换、离线字体、联系表单校验与反馈）。
-- **`starter/`**：agent 的起点。一个可以直接 `npm install && npm run dev` 跑起来的最小 Vite+React+TS 项目——只有一个占位 `App.tsx`（`<h1>Photographer's Portfolio</h1>`）和基础 CSS reset，**没有**路由、没有页面、没有组件，也没有预置 `react-router-dom`。所有页面、组件、路由方案、状态管理都需要 agent 自己从 0 搭建。
-- **`mock-data/`**：agent 必须原样渲染的真实内容数据：14 张真实照片，按分类存放于 `photos/<category>/`，以及结构化元数据 `photos.json`（分类、系列、每张照片的 id/标题/说明/尺寸）。
-- **`assets/`**：仅为设计参考材料：6 张 AI 生成的参考图（`reference_*.png`）、字体规范（`FONTS.md`）、本地字体文件（`fonts/*.woff2`）。不是业务/内容数据。
-- **`metadata.json`**：任务分类、难度分级、准入标准自查表，以及刻意埋点清单（`deliberate_traps`，对应架构设计中容易被忽略的 4 个陷阱）和对应的失效模式说明。
-- **`rubric.json`**：可机器判定的评分规则（满分100，及格线80）。每条叶子节点对应一个 `grader_spec`（`playwright_assertion`/`dom_assertion`/`unit_test`/`screenshot_review`/`llm_judge`/`manual_review`），并通过 `constraint_ref` 关联回 `task.md` 中的具体约束。
-- **`target_states.md`**：详细定义 rubric 中引用的 6 个验收状态（A-F），包含到达每个状态所需的具体操作序列。
-- **`tests/`**：与 `rubric.json` 中 `playwright_assertion`/`unit_test` 条目对应的自动化检测脚本，用于在 agent 完成后跑一遍验证。
-- **`trajectory.md`**：用 SOTA coding agent（Codex CLI）跑完本任务包后产出：执行轨迹记录、哪些约束满足了、哪里失败了。
-- **`screenshots/`**：SOTA 验证跑完后产出：按 `target_states.md` 每个验收状态截一张图（`sota_state_a.png` … `sota_state_f2.png`）。
-## 数据来源说明
-
-- 真实照片素材最初设想覆盖人像/风景/街拍三类，但实际素材池中没有任何街拍内容。分类已修正为**肖像 / 风光 / 牧野**以匹配真实内容——详见 `metadata.json` 中的 `annotator_notes.photo_category_note`。`task.md` 和 `rubric.json` 均已使用修正后的分类。
-- `assets/` 与 `mock-data/` 按约定严格分离：`assets/` 只是视觉/设计参考，`mock-data/` 才是真实运行时内容。agent 不得混用二者（例如不能把 `reference_*.png` 当内容照片渲染，也不能把真实照片放进 `assets/`）。`task.md` 中已明确告知 agent 这两个目录在项目根部、与 `starter/` 同级，agent 需要自己决定如何在 `starter/` 项目里消费这些位于项目外部的数据（例如拷贝进 `public/`、配置 Vite 的 `server.fs.allow`，或使用别名引用）——这是一个合理的、任务相关的工程决策点，不是无关的干扰项。
-
-## 启动方式
-
-### starter（提交包中即最终实现）
+在仓库根目录执行：
 
 ```bash
-cd starter
 npm install
-npm run dev      # 默认 http://localhost:5173
-npm run build    # 生产构建验证
+npm run dev
 ```
 
-### reference-solution（仅 annotator 自查用，不在提交包内）
+开发服务器默认由 Vite 启动。生产构建验证：
 
 ```bash
-cd reference-solution
+npm run build
+```
+
+根目录 `package.json` 必须至少提供 `dev` 和 `build` scripts。
+
+## 自动化测试
+
+先安装根目录应用依赖，再安装 Playwright 测试依赖：
+
+```bash
 npm install
-npm run dev    # 或 npm run build 做构建验证
-```
 
-## 测试方式
-
-### 自动化评分套件（`tests/`，仅 annotator）
-
-```bash
 cd tests
 npm install
 npx playwright install chromium   # 首次运行需要
-npm test                # 无头运行全部用例
-npm run test:headed     # 有头模式，便于调试
-npm run report          # 查看上一次运行的 HTML 报告
+npm test
 ```
 
-`playwright.config.ts` 已配置 `webServer`，会自动进入 `../starter`（或 `../sota-submission`，视目录布局而定）执行 `npm run dev` 拉起被测应用，测试结束后自动关闭；因此运行前不需要手动起服务，但需要先在被测应用目录下执行过一次 `npm install`。
+Playwright 会在 `127.0.0.1:5173` 自动启动根目录应用，无需提前手动运行开发服务器。
 
-### agent 自带验证脚本（`starter/e2e-verify.mjs`）
+其他测试命令：
 
 ```bash
-cd starter
-node e2e-verify.mjs
+cd tests
+npm run test:headed               # 有头模式
+npm run report                    # 查看上一次 HTML 报告
 ```
 
-这是 agent 在完成开发后自己编写并跑通的浏览器验证脚本，覆盖 `task.md` 「验证要求」一节列出的交互式约束；`starter/annotator-verify.mjs` 是 annotator 额外补充、覆盖 agent 自测脚本未覆盖判定项的验证脚本。
+视觉还原和整体观感仍需结合 `assets/reference_*.png`、`target_states.md` 与 `screenshots/` 人工复核。
 
-### 人工复核
+## 评测与辅助资料
 
-`rubric.json` 中 `visual_fidelity`、`overall_impression` 两个分区的判定类型是 `screenshot_review`/`llm_judge`/`manual_review`，不在上述两类自动化脚本的覆盖范围内，需要人工或 LLM 评审对照 `target_states.md` 与 `screenshots/` 完成。
+- `metadata.json`：任务元数据、难度和技术栈说明
+- `rubric.json`：机器评分规则
+- `target_states.md`：验收状态 A-F 的操作与预期
+- `trajectory.jsonl`：coding agent 的完整执行轨迹
+- `screenshots/`：已有验收状态截图
+- `starter/`：保留的历史占位目录，不参与安装、构建、运行或测试
+
+## 关键约束
+
+- `/work` 的分类筛选状态需要在详情页往返时保持。
+- Lightbox 的导航范围必须跟随当前筛选结果。
+- 图片加载前必须根据真实宽高预留比例，避免布局抖动。
+- 系列详情与作品集必须共享 `mock-data/photos.json` 数据模型。
+- 移动端需要切换为单列网格和底部 Lightbox 信息条。
+- 联系表单提交仅在前端模拟，不会真实发送邮件或持久化数据。
 
 ## 已知限制
 
-**无后端**：联系表单的提交、发送中、成功态均为前端本地模拟（如 `setTimeout` 延时），不会真实发送邮件或持久化数据；`rubric.json` 的 `contact-form-states` 只判定前端交互状态。
-
+- 联系表单只要求前端模拟提交，不会真实发送邮件或持久化数据。
+- 当前仓库不包含可运行的网站实现，未实现功能前，Playwright 测试无法启动被测服务。

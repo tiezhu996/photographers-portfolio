@@ -17,20 +17,7 @@ webdev-task-photographer-portfolio/
 ├── task.md                 # agent 任务提示词
 ├── metadata.json            # 任务分级 / 埋点清单（仅 annotator）
 ├── README.md                 # 本文档
-├── starter/                    # agent 起始脚手架；提交包中已替换为 agent 最终产出
-│   ├── index.html
-│   ├── package.json / package-lock.json
-│   ├── tsconfig.json / vite.config.ts
-│   ├── src/
-│   │   ├── main.tsx
-│   │   ├── photos.json
-│   │   ├── styles.css
-│   │   └── vite-env.d.ts
-│   ├── public/
-│   │   ├── fonts/*.woff2
-│   │   └── photos/<category>/*.jpg
-│   ├── e2e-verify.mjs        # agent 自带的浏览器验证脚本
-│   └── annotator-verify.mjs   # annotator 补充验证脚本
+├── starter/                
 ├── assets/                    # 视觉参考图 + 本地字体（仅参考，非业务数据）
 │   ├── reference_home_desktop.png
 │   ├── reference_work_desktop.png
@@ -70,11 +57,9 @@ webdev-task-photographer-portfolio/
 | `metadata.json` | 仅 annotator | 难度分级、准入标准自查、埋点清单 |
 | `rubric.json` | 仅 annotator | 机器可判定的评分规则 |
 | `target_states.md` | 仅 annotator | 验收状态 A-F 的详细操作序列 |
-| `reference-solution/` | 仅 annotator | 内部答案key，见下方说明 |
 | `tests/` | 仅 annotator | 对应 `rubric.json` 的自动化检测脚本 |
-| `sota-run.md` | 仅 annotator（产出物） | SOTA 跑完后记录执行轨迹 |
+| `trajectory.md` | 仅 annotator（产出物） | SOTA 跑完后记录执行轨迹 |
 | `screenshots/` | 仅 annotator（产出物） | SOTA 跑完后按 `target_states.md` 截图 |
-| `sota-submission/` | 仅 annotator（产出物） | 从跑 Codex CLI 的远程/隔离环境拉回本地的 agent 产出代码（即远程 `starter/` 的最终状态），用于本地复核、复测 `e2e-verify.mjs` 与截图取证 |
 
 **打包给 Codex CLI 时的建议做法**：复制一份仅含 `task.md` / `starter/` / `mock-data/` / `assets/` 的目录（或用 `.gitignore`/传输白名单排除其余文件），再让 agent 在那份拷贝里工作，避免其读到答案或评分细节。
 
@@ -87,12 +72,9 @@ webdev-task-photographer-portfolio/
 - **`metadata.json`**：任务分类、难度分级、准入标准自查表，以及刻意埋点清单（`deliberate_traps`，对应架构设计中容易被忽略的 4 个陷阱）和对应的失效模式说明。
 - **`rubric.json`**：可机器判定的评分规则（满分100，及格线80）。每条叶子节点对应一个 `grader_spec`（`playwright_assertion`/`dom_assertion`/`unit_test`/`screenshot_review`/`llm_judge`/`manual_review`），并通过 `constraint_ref` 关联回 `task.md` 中的具体约束。
 - **`target_states.md`**：详细定义 rubric 中引用的 6 个验收状态（A-F），包含到达每个状态所需的具体操作序列。
-- **`reference-solution/`**：内部正确实现（答案key），**不交给被测 agent**。是一个独立可运行的 Vite+React+TS 项目（自带 `package.json`/`react-router-dom`/`public/` 资源拷贝），完整实现了 `task.md` 的 7 条约束，用于验证 `rubric.json` 里的判定项是否真的可被一个正确实现满足。用法：`cd reference-solution && npm install && npm run build`（已验证可以干净构建通过）。
 - **`tests/`**：与 `rubric.json` 中 `playwright_assertion`/`unit_test` 条目对应的自动化检测脚本，用于在 agent 完成后跑一遍验证。
-- **`sota-run.md`**：用 SOTA coding agent（Codex CLI）跑完本任务包后产出：执行轨迹记录、哪些约束满足了、哪里失败了。
+- **`trajectory.md`**：用 SOTA coding agent（Codex CLI）跑完本任务包后产出：执行轨迹记录、哪些约束满足了、哪里失败了。
 - **`screenshots/`**：SOTA 验证跑完后产出：按 `target_states.md` 每个验收状态截一张图（`sota_state_a.png` … `sota_state_f2.png`）。
-- **`sota-submission/`**：从远程跑 Codex CLI 的机器上拉回本地的 agent 最终产出（对应远程 `starter/` 目录跑完后的状态，已排除 `node_modules/`/`dist/`/`tsconfig.tsbuildinfo`）。annotator 在本地对这份拷贝执行 `npm install && npm run build`、复跑 agent 自带的 `e2e-verify.mjs`，并额外编写 `annotator-verify.mjs` 覆盖 `rubric.json` 中 agent 自测脚本未覆盖的判定项。
-
 ## 数据来源说明
 
 - 真实照片素材最初设想覆盖人像/风景/街拍三类，但实际素材池中没有任何街拍内容。分类已修正为**肖像 / 风光 / 牧野**以匹配真实内容——详见 `metadata.json` 中的 `annotator_notes.photo_category_note`。`task.md` 和 `rubric.json` 均已使用修正后的分类。
